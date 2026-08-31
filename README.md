@@ -27,6 +27,19 @@ Please read the following carefully before using this project:
 - **📖 Disclaimer**: This project is provided for technical learning and research purposes only. The authors assume no liability for account bans, service interruptions, data loss, or any other direct or indirect damages resulting from the use of this project.
 - **🚫 No Commercial Authorization**: The developers of this project have never authorized any individual or organization to conduct any form of commercial operation based on this project. Any commercial activity conducted in the name of or based on this project is unrelated to this project and its developers, and all resulting disputes, losses, and legal liabilities shall be borne solely by the party conducting such activity.
 
+## 🧩 M37 Custom Layer (m37v7)
+
+This fork tracks official **Sub2API v0.1.184** and retains the independently maintained Gemini 3.7 Flash support layer:
+
+| Capability | Details |
+|---|---|
+| Gemini 3.7 model catalog | `gemini-3.7-flash` plus `-high`, `-low`, `-medium`, and `-tiered` variants |
+| Base-name routing | The base name routes to `gemini-3.7-flash-medium`; explicit variants pass through unchanged |
+| Thinking-level logging | Reads `thinkingConfig.thinkingLevel` from native Gemini requests and records the normalized value in usage logs |
+| Custom release | **m37v7**, based on official **v0.1.184** |
+
+The official v0.1.184 features and documentation remain the upstream baseline. The custom layer is limited to the Gemini 3.7 model catalog, routing compatibility, and native thinking-level observability.
+
 ## ❤️ Sponsors
 
 > [Want to appear here?](mailto:support@sub2api.org)

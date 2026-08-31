@@ -443,6 +443,7 @@ handleSuccess:
 		Duration:                      time.Since(startTime),
 		FirstTokenMs:                  firstTokenMs,
 		ClientDisconnect:              clientDisconnect,
+		ReasoningEffort:               extractGeminiThinkingLevel(body),
 		ImageCount:                    imageCount,
 		ImageSize:                     imageSize,
 		ImageInputSize:                imageInputSize,
@@ -551,4 +552,30 @@ func filterEmptyPartsFromGeminiRequest(body []byte) ([]byte, error) {
 
 	payload["contents"] = filtered
 	return json.Marshal(payload)
+}
+
+// extractGeminiThinkingLevel 从 Gemini 请求体提取 thinking level（用于日志/审计展示）。
+func extractGeminiThinkingLevel(body []byte) *string {
+	var payload struct {
+		ThinkingConfig struct {
+			ThinkingLevel string `json:"thinkingLevel,omitempty"`
+		} `json:"thinkingConfig,omitempty"`
+		GenerationConfig struct {
+			ThinkingConfig struct {
+				ThinkingLevel string `json:"thinkingLevel,omitempty"`
+			} `json:"thinkingConfig,omitempty"`
+		} `json:"generationConfig,omitempty"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil
+	}
+	level := payload.GenerationConfig.ThinkingConfig.ThinkingLevel
+	if level == "" {
+		level = payload.ThinkingConfig.ThinkingLevel
+	}
+	level = strings.ToLower(strings.TrimSpace(level))
+	if level == "" {
+		return nil
+	}
+	return &level
 }
