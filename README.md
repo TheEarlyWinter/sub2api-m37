@@ -18,23 +18,25 @@
 
 </div>
 
-> This repository is a maintained customization of the official [Sub2API](https://github.com/Wei-Shaw/sub2api) project. It is based on official **v0.1.184** and is released as **m37v7**.
+> This repository is a maintained customization of the official [Sub2API](https://github.com/Wei-Shaw/sub2api) project. It is based on official **v0.1.184** and is released as **m38v1**.
 
 ## Important notice
 
 Please review the terms of service of every upstream provider before using this software. Operate it only in compliance with the laws and regulations applicable to you. This project is provided for technical learning, research, and self-hosted gateway administration; the user is responsible for upstream accounts, credentials, traffic, billing, and all consequences of operation. No commercial operation or provider authorization is implied by this repository.
 
-## What is m37v7?
+## What is m38v1?
 
-m37v7 keeps the upstream v0.1.184 platform while carrying a focused Gemini 3.7 Flash compatibility layer.
+m38v1 keeps the upstream v0.1.184 platform while carrying a complete Gemini 3.8 Flash & 3.7 Flash compatibility layer with full thinking observability.
 
 | Custom capability | Behavior |
 |---|---|
-| Model catalog | `gemini-3.7-flash`, `gemini-3.7-flash-high`, `gemini-3.7-flash-low`, `gemini-3.7-flash-medium`, and `gemini-3.7-flash-tiered` |
-| Base-name routing | `gemini-3.7-flash` resolves to `gemini-3.7-flash-medium`; explicit variants are preserved |
-| Native thinking observability | Reads `thinkingConfig.thinkingLevel` from native Gemini requests and records the normalized value in usage/audit data |
-| Provider naming | Use the bare model ID `gemini-3.7-flash`; keep the provider as a separate `gemini` setting |
-| Release identity | `v0.1.184-m37v7`, commit `1381a64685de39a11320cea7ff57c88d42638875` |
+| Model catalog | `gemini-3.8-flash*` and `gemini-3.7-flash*` (`high`, `low`, `medium`, `tiered`) |
+| Base-name routing | `gemini-3.8-flash` resolves to `gemini-3.8-flash-medium`; `gemini-3.7-flash` resolves to `gemini-3.7-flash-medium` |
+| Native thinking observability | Extracts `thinkingConfig.thinkingLevel` from native requests (multi-path, camelCase & snake_case) and records normalized effort in usage logs |
+| Suffix fallback | Derives reasoning effort from model suffix when client omits explicit `thinkingConfig` |
+| Empty parts sanitization | Automatically cleans empty `parts` to comply with upstream Google API strict schema validation |
+| Provider naming | Use bare model IDs like `gemini-3.8-flash`; keep provider as a separate `gemini` setting |
+| Release identity | `v0.1.184-m38v1` |
 
 The custom layer does not replace the upstream gateway architecture. Account management, API keys, groups, billing, scheduling, payments, the admin dashboard, and the other upstream integrations remain part of the v0.1.184 baseline.
 
@@ -213,13 +215,19 @@ Without it, headers such as `session_id` may be discarded and sticky-session rou
 
 For production, consider enabling the URL allowlist and using HTTPS-only upstream URLs. The full template is [`deploy/config.example.yaml`](deploy/config.example.yaml); the edge trust-boundary guidance is [`deploy/EDGE_SECURITY.md`](deploy/EDGE_SECURITY.md).
 
-## Gemini 3.7 Flash
+## Gemini 3.8 Flash & Gemini 3.7 Flash
 
 ### Model IDs
 
 Use these IDs exactly as written:
 
 ```text
+gemini-3.8-flash
+gemini-3.8-flash-high
+gemini-3.8-flash-low
+gemini-3.8-flash-medium
+gemini-3.8-flash-tiered
+
 gemini-3.7-flash
 gemini-3.7-flash-high
 gemini-3.7-flash-low
@@ -227,7 +235,7 @@ gemini-3.7-flash-medium
 gemini-3.7-flash-tiered
 ```
 
-The base ID is a compatibility alias for the medium route. Explicit `high`, `low`, `medium`, and `tiered` IDs are retained for clients that need to select a route directly. Do not write `google/gemini-3.7-flash` when configuring this gateway; the provider name and model ID are separate fields.
+The base IDs (`gemini-3.8-flash`, `gemini-3.7-flash`) are compatibility aliases for their respective medium route. Explicit `high`, `low`, `medium`, and `tiered` IDs are retained for clients that need to select a route directly. Do not write `google/gemini-3.8-flash` when configuring this gateway; the provider name and model ID are separate fields.
 
 ### Native Gemini requests
 

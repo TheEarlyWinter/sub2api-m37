@@ -18,25 +18,27 @@
 
 </div>
 
-> 本仓库是基于官方 [Sub2API](https://github.com/Wei-Shaw/sub2api) 项目的定制版，基线为官方 **v0.1.184**，定制发布版本为 **m37v7**。
+> 本仓库是基于官方 [Sub2API](https://github.com/Wei-Shaw/sub2api) 项目的定制版，基线为官方 **v0.1.184**，定制发布版本为 **m38v1**。
 
 ## 重要提醒
 
 使用前请分别阅读所有上游服务商的服务条款，并只在符合所在地法律法规的前提下运行。本文档面向技术学习、研究和自托管网关运维；上游账号、凭据、流量、计费以及运行后果由使用者自行负责。本仓库不代表任何第三方服务授权，也不授权基于本项目开展商业运营。
 
-## m37v7 定制内容
+## m38v1 定制内容
 
-m37v7 保留 v0.1.184 的网关能力，并加入一层范围明确的 Gemini 3.7 Flash 兼容支持：
+m38v1 保留 v0.1.184 的网关能力，并加入完备的 Gemini 3.8 Flash & 3.7 Flash 兼容支持与思考档位可观测性：
 
 | 定制能力 | 行为 |
 |---|---|
-| 模型目录 | `gemini-3.7-flash`、`gemini-3.7-flash-high`、`gemini-3.7-flash-low`、`gemini-3.7-flash-medium`、`gemini-3.7-flash-tiered` |
-| 基础名路由 | `gemini-3.7-flash` 自动解析到 `gemini-3.7-flash-medium`；显式变体保持原样 |
-| 原生思考档位观测 | 从原生 Gemini 请求读取 `thinkingConfig.thinkingLevel`，规范化后写入用量/审计数据 |
-| 模型命名 | 使用裸模型名 `gemini-3.7-flash`；`gemini` 作为独立 provider 配置，不要拼成 `google/gemini-3.7-flash` |
-| 发布标识 | `v0.1.184-m37v7`，提交 `1381a64685de39a11320cea7ff57c88d42638875` |
+| 模型目录 | `gemini-3.8-flash*` 与 `gemini-3.7-flash*`（`high`、`low`、`medium`、`tiered`） |
+| 基础名路由 | `gemini-3.8-flash` 自动解析到 `gemini-3.8-flash-medium`；`gemini-3.7-flash` 自动解析到 `gemini-3.7-flash-medium` |
+| 原生思考档位观测 | 多路径提取原生 Gemini 请求中的 `thinkingConfig.thinkingLevel`（支持驼峰与蛇形），并在用量日志准确记录归一化强度（`High`、`Medium`、`Low`） |
+| 后缀自动推导 | 客户端未显式提供 thinkingConfig 时，自动从模型后缀（`-high`, `-low`, `-medium`）推导推理强度 |
+| 空 Parts 自动过滤 | 请求发送前自动清洗过滤空 `parts`，解决上游 Google API 严格 Schema 校验报错问题 |
+| 模型命名 | 使用裸模型名如 `gemini-3.8-flash`；`gemini` 作为独立 provider 配置，不要拼成 `google/gemini-3.8-flash` |
+| 发布标识 | `v0.1.184-m38v1` |
 
-账号管理、API Key、分组、计费、调度、支付、管理后台及其他上游集成功能仍以 v0.1.184 基线为基础。m37v7 定制层主要处理 Gemini 3.7 模型目录、路由兼容和思考档位可观测性。
+账号管理、API Key、分组、计费、调度、支付、管理后台及其他上游集成功能仍以 v0.1.184 基线为基础。m38v1 定制层主要处理 Gemini 3.8 / 3.7 核心模型全链路接入与思考强度精确观测。
 
 ## 核心能力
 
@@ -236,13 +238,19 @@ underscores_in_headers on;
 
 生产环境建议启用 URL 白名单，并将上游 URL 收紧为 HTTPS。完整配置模板见 [`deploy/config.example.yaml`](deploy/config.example.yaml)，边缘代理信任边界见 [`deploy/EDGE_SECURITY.md`](deploy/EDGE_SECURITY.md)。
 
-## Gemini 3.7 Flash
+## Gemini 3.8 Flash & Gemini 3.7 Flash
 
 ### 模型名
 
 请严格使用以下模型名：
 
 ```text
+gemini-3.8-flash
+gemini-3.8-flash-high
+gemini-3.8-flash-low
+gemini-3.8-flash-medium
+gemini-3.8-flash-tiered
+
 gemini-3.7-flash
 gemini-3.7-flash-high
 gemini-3.7-flash-low
@@ -250,7 +258,7 @@ gemini-3.7-flash-medium
 gemini-3.7-flash-tiered
 ```
 
-基础名会作为兼容别名路由到 medium。需要直接选择路由时使用显式的 `high`、`low`、`medium` 或 `tiered` 变体。配置本网关时不要写 `google/gemini-3.7-flash`，provider 和 model ID 是两个独立字段。
+基础名（`gemini-3.8-flash`, `gemini-3.7-flash`）会作为兼容别名路由到对应的 medium 档位。需要直接选择路由时使用显式的 `high`、`low`、`medium` 或 `tiered` 变体。配置本网关时不要写 `google/gemini-3.8-flash`，provider 和 model ID 是两个独立字段。
 
 ### 原生 Gemini 请求
 

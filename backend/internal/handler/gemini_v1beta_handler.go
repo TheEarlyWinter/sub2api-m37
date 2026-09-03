@@ -519,6 +519,10 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 		} else {
 			result, err = h.geminiCompatService.ForwardNative(requestCtx, c, account, modelName, action, stream, body)
 		}
+		if result != nil && result.ReasoningEffort == nil {
+			result.ReasoningEffort = service.ExtractGeminiReasoningEffort(body, modelName, reqModel)
+			result.RequestedReasoningEffort = result.ReasoningEffort
+		}
 		if accountReleaseFunc != nil {
 			accountReleaseFunc()
 		}

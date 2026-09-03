@@ -14,6 +14,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/antigravity"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/gjson"
 )
 
 // ForwardGemini 转发 Gemini 协议请求
@@ -129,6 +130,11 @@ func (s *AntigravityGatewayService) ForwardGemini(ctx context.Context, c *gin.Co
 		logger.LegacyPrintf("service.antigravity_gateway", "[Antigravity] Cleaned request schema in forwarded request for account %s", account.Name)
 	} else {
 		logger.LegacyPrintf("service.antigravity_gateway", "[Antigravity] Failed to clean schema: %v", err)
+	}
+
+	// 过滤空 Parts
+	if filteredBody, err := filterEmptyPartsFromGeminiRequest(injectedBody); err == nil {
+		injectedBody = filteredBody
 	}
 
 	// 包装请求
@@ -432,6 +438,8 @@ handleSuccess:
 		imageCount = 1
 	}
 
+	reasoningEffort := ExtractGeminiReasoningEffort(body, originalModel, forwardedModel)
+
 	return &ForwardResult{
 		RequestID:                     requestID,
 		Usage:                         *usage,
@@ -443,7 +451,8 @@ handleSuccess:
 		Duration:                      time.Since(startTime),
 		FirstTokenMs:                  firstTokenMs,
 		ClientDisconnect:              clientDisconnect,
-		ReasoningEffort:               extractGeminiThinkingLevel(body),
+		ReasoningEffort:               reasoningEffort,
+		RequestedReasoningEffort:      reasoningEffort,
 		ImageCount:                    imageCount,
 		ImageSize:                     imageSize,
 		ImageInputSize:                imageInputSize,
@@ -554,28 +563,42 @@ func filterEmptyPartsFromGeminiRequest(body []byte) ([]byte, error) {
 	return json.Marshal(payload)
 }
 
-// extractGeminiThinkingLevel 从 Gemini 请求体提取 thinking level（用于日志/审计展示）。
+// ExtractGeminiThinkingLevel 提取 Gemini 原生请求中的 thinkingLevel（支持驼峰、蛇形及双层路径）
+func ExtractGeminiThinkingLevel(body []byte) *string {
+	paths := []string{
+		"generationConfig.thinkingConfig.thinkingLevel",
+		"thinkingConfig.thinkingLevel",
+		"generation_config.thinking_config.thinking_level",
+		"thinking_config.thinking_level",
+		"generationConfig.thinking_config.thinking_level",
+		"generation_config.thinkingConfig.thinkingLevel",
+	}
+	for _, p := range paths {
+		val := strings.TrimSpace(gjson.GetBytes(body, p).String())
+		if val != "" {
+			upper := strings.ToUpper(val)
+			return &upper
+		}
+	}
+	return nil
+}
+
 func extractGeminiThinkingLevel(body []byte) *string {
-	var payload struct {
-		ThinkingConfig struct {
-			ThinkingLevel string `json:"thinkingLevel,omitempty"`
-		} `json:"thinkingConfig,omitempty"`
-		GenerationConfig struct {
-			ThinkingConfig struct {
-				ThinkingLevel string `json:"thinkingLevel,omitempty"`
-			} `json:"thinkingConfig,omitempty"`
-		} `json:"generationConfig,omitempty"`
+	return ExtractGeminiThinkingLevel(body)
+}
+
+// ExtractGeminiReasoningEffort 提取并归一化推理强度（转小写），支持从 body 或模型后缀推导
+func ExtractGeminiReasoningEffort(body []byte, modelCandidates ...string) *string {
+	if raw := ExtractGeminiThinkingLevel(body); raw != nil {
+		lower := strings.ToLower(strings.TrimSpace(*raw))
+		if lower != "" {
+			return &lower
+		}
 	}
-	if err := json.Unmarshal(body, &payload); err != nil {
-		return nil
+	for _, model := range modelCandidates {
+		if suffix := canonicalReasoningEffortFromModelSuffix(model); suffix != "" {
+			return &suffix
+		}
 	}
-	level := payload.GenerationConfig.ThinkingConfig.ThinkingLevel
-	if level == "" {
-		level = payload.ThinkingConfig.ThinkingLevel
-	}
-	level = strings.ToLower(strings.TrimSpace(level))
-	if level == "" {
-		return nil
-	}
-	return &level
+	return nil
 }

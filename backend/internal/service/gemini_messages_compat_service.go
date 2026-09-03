@@ -1602,6 +1602,8 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 	imageSize := normalizeOpenAIImageSizeTier(imageInputSize)
 	imageCount := resolveGeminiImageCount(c, originalModel, mappedModel)
 
+	reasoningEffort := ExtractGeminiReasoningEffort(body, originalModel, mappedModel)
+
 	return &ForwardResult{
 		RequestID:                     requestID,
 		Usage:                         *usage,
@@ -1612,6 +1614,8 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 		Stream:                        stream,
 		Duration:                      time.Since(startTime),
 		FirstTokenMs:                  firstTokenMs,
+		ReasoningEffort:               reasoningEffort,
+		RequestedReasoningEffort:      reasoningEffort,
 		ImageCount:                    imageCount,
 		ImageSize:                     imageSize,
 		ImageInputSize:                imageInputSize,
